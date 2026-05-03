@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาษาไทย ป.1 - ระบบเรียนรู้ 16 สัปดาห์</title>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #d32f2f;
+            --primary-orange: #ff9800;
+            --primary-yellow: #ffeb3b;
+            --soft-blue: #e3f2fd;
+            --font-main: 'Mali', cursive;
+            --success-green: #4caf50;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--soft-blue);
+            margin: 0;
+            padding: 0;
+            color: #333;
+        }
+
+        header {
+            background: linear-gradient(180deg, var(--primary-yellow), #fff176);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 6px dashed var(--primary-orange);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .container { max-width: 1000px; margin: 20px auto; padding: 0 15px; }
+
+        .score-panel {
+            background: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            display: inline-block;
+            border: 3px solid var(--primary-orange);
+            font-weight: bold;
+            color: var(--primary-orange);
+            margin-top: 10px;
+        }
+
+        .week-selector {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding: 10px 5px;
+            margin-bottom: 20px;
+            scrollbar-width: thin;
+        }
+
+        .week-btn {
+            background: white;
+            border: 2px solid var(--primary-orange);
+            padding: 8px 16px;
+            border-radius: 20px;
+            white-space: nowrap;
+            cursor: pointer;
+            font-family: var(--font-main);
+            transition: 0.3s;
+        }
+
+        .week-btn.active {
+            background: var(--primary-orange);
+            color: white;
+        }
+
+        .content-card {
+            background: white;
+            border-radius: 25px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 3px solid var(--primary-yellow);
+        }
+
+        .unit-tag {
+            background: var(--primary-red);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+
+        .lesson-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin: 20px 0;
+        }
+
+        .lesson-box {
+            background: #fff9c4;
+            border: 2px solid #fbc02d;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 120px;
+        }
+
+        .lesson-box:hover { transform: translateY(-5px); }
+        .lesson-box.viewed { background: #e8f5e9; border-color: #4caf50; }
+
+        .big-text { font-size: 2.2rem; display: block; margin-bottom: 5px; color: #1976d2; font-weight: bold; }
+        .sub-text { font-size: 0.85rem; color: #555; line-height: 1.2; }
+
+        .quiz-area {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px dashed #ddd;
+        }
+
+        .start-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 12px 35px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            font-family: var(--font-main);
+            box-shadow: 0 4px 0 #b71c1c;
+        }
+
+        .start-btn:disabled { background: #ccc; box-shadow: 0 4px 0 #999; cursor: not-allowed; }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            width: 90%;
+            max-width: 500px;
+            padding: 30px;
+            border-radius: 25px;
+            text-align: center;
+        }
+
+        .option-btn {
+            background: #f5f5f5;
+            border: 2px solid #ddd;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-family: var(--font-main);
+            cursor: pointer;
+        }
+
+        .option-btn:hover { background: #e3f2fd; border-color: #2196f3; }
+
+        .progress-bar {
+            background: #eee;
+            height: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-inner {
+            background: var(--success-green);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 style="margin:0;">🏫 ภาษาไทย ป.1 สนุกจังเลย</h1>
+    <div class="score-panel">🌟 คะแนนสะสม: <span id="userScore">0</span></div>
+</header>
+
+<div class="container">
+    <div class="week-selector" id="weekBar"></div>
+
+    <div class="content-card">
+        <div id="unitDisplay" class="unit-tag"></div>
+        <h2 id="chapterTitle">กำลังโหลด...</h2>
+        <p id="chapterDesc" style="color: #666;"></p>
+        
+        <div class="lesson-grid" id="lessonItems"></div>
+
+        <div class="quiz-area">
+            <button id="quizBtn" class="start-btn" onclick="startQuiz()" disabled>📝 ทำแบบทดสอบ</button>
+            <p id="quizHint" style="font-size: 0.9rem; color: #f44336; margin-top: 10px;">กดอ่านเนื้อหาให้ครบเพื่อเปิดบททดสอบ</p>
+        </div>
+    </div>
+</div>
+
+<div id="quizModal" class="modal">
+    <div class="modal-content">
+        <div class="progress-bar"><div id="progBar" class="progress-inner"></div></div>
+        <h3 id="qNum" style="color: var(--primary-orange);"></h3>
+        <h2 id="qText"></h2>
+        <div id="options"></div>
+    </div>
+</div>
+
+<script>
+    const data = [
+        {
+            unit: "หน่วยที่ 1: รู้จักพยัญชนะไทย",
+            title: "สัปดาห์ที่ 1: อ่านและจดจำ ก-ฮ",
+            desc: "ทำความรู้จักพยัญชนะไทยทั้ง 44 ตัว และวิธีการอ่านออกเสียง",
+            items: [
+                {t:"ก", s:"กอ ไก่"}, {t:"ข", s:"ขอ ไข่"}, {t:"ฃ", s:"ขอ ขวด"}, {t:"ค", s:"คอ ควาย"}, {t:"ฅ", s:"คอ คน"}, {t:"ฆ", s:"คอ ระฆัง"}, {t:"ง", s:"งอ งู"}, {t:"จ", s:"จอ จาน"}, {t:"ฉ", s:"ฉอ ฉิ่ง"}, {t:"ช", s:"ชอ ช้าง"}, {t:"ซ", s:"ซอ โซ่"}, {t:"ฌ", s:"ชอ เฌอ"}, {t:"ญ", s:"ยอ หญิง"}, {t:"ฎ", s:"ดอ ชฎา"}, {t:"ฏ", s:"ตอ ปฏัก"}, {t:"ฐ", s:"ถอ ฐาน"}, {t:"ฑ", s:"ทอ มณโฑ"}, {t:"ฒ", s:"ทอ ผู้เฒ่า"}, {t:"ณ", s:"นอ เณร"}, {t:"ด", s:"ดอ เด็ก"}, {t:"ต", s:"ตอ เต่า"}, {t:"ถ", s:"ถอ ถุง"}, {t:"ท", s:"ทอ ทหาร"}, {t:"ธ", s:"ทอ ธง"}, {t:"น", s:"นอ หนู"}, {t:"บ", s:"บอ ใบไม้"}, {t:"ป", s:"ปอ ปลา"}, {t:"ผ", s:"ผอ ผึ้ง"}, {t:"ฝ", s:"ผอ ฝา"}, {t:"พ", s:"พอ พาน"}, {t:"ฟ", s:"ฟอ ฟัน"}, {t:"ภ", s:"พอ สำเภา"}, {t:"ม", s:"มอ ม้า"}, {t:"ย", s:"ยอ ยักษ์"}, {t:"ร", s:"รอ เรือ"}, {t:"ล", s:"ลอ ลิง"}, {t:"ว", s:"วอ แหวน"}, {t:"ศ", s:"สอ ศาลา"}, {t:"ษ", s:"สอ ฤาษี"}, {t:"ส", s:"สอ เสือ"}, {t:"ห", s:"หอ หีบ"}, {t:"ฬ", s:"ลอ จุฬา"}, {t:"อ", s:"ออ อ่าง"}, {t:"ฮ", s:"ฮอ นกฮูก"}
+            ],
+            quiz: [
+                {q: "พยัญชนะไทยมีทั้งหมดกี่ตัว?", a: "44 ตัว", o: ["42 ตัว", "44 ตัว", "46 ตัว", "21 ตัว"]},
+                {q: "พยัญชนะตัวแรกคือตัวใด?", a: "ก", o: ["ก", "ข", "ค", "ฮ"]},
+                {q: "พยัญชนะตัวสุดท้ายคือตัวใด?", a: "ฮ", o: ["อ", "ส", "ห", "ฮ"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 1: รู้จักพยัญชนะไทย",
+            title: "สัปดาห์ที่ 2: เสียงต้นของคำง่ายๆ",
+            desc: "ฝึกฟังและจำแนกเสียงพยัญชนะต้นของคำรอบตัว",
+            items: [
+                {t:"กา", s:"กอ"}, {t:"มา", s:"มอ"}, {t:"ตา", s:"ตอ"}, {t:"ดู", s:"ดอ"}, 
+                {t:"ปู", s:"ปอ"}, {t:"ตี", s:"ตอ"}, {t:"รู", s:"รอ"}, {t:"ใบ", s:"บอ"}
+            ],
+            quiz: [
+                {q: "คำว่า 'กา' มีเสียงต้นคือพยัญชนะใด?", a: "ก", o: ["ก", "ข", "ค", "ง"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 1: รู้จักพยัญชนะไทย",
+            title: "สัปดาห์ที่ 3: คำศัพท์พื้นฐาน",
+            desc: "เรียนรู้คำศัพท์ง่ายๆ พร้อมการสะกดคำเบื้องต้น",
+            items: [
+                {t:"ไก่", s:"กอ ไอ ไก ไม้เอก ไก่"}, {t:"จาน", s:"จอ อา นอ จาน"}, {t:"งู", s:"งอ อู งู"}, {t:"แม่", s:"มอ แอ แม ไม้เอก แม่"}
+            ],
+            quiz: [
+                {q: "ตัวใดคือรูป 'งู'?", a: "งู", o: ["ไก่", "งู", "จาน", "ปลา"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 1: รู้จักพยัญชนะไทย",
+            title: "สัปดาห์ที่ 4: ทบทวนพยัญชนะไทย 44 ตัว",
+            desc: "ตรวจสอบความแม่นยำในการจำพยัญชนะทั้งหมด",
+            items: [
+                {t:"ก-ฮ", s:"ทบทวนกอไก่ถึงฮอนกฮูก"}
+            ],
+            quiz: [
+                {q: "พยัญชนะตัวใดมีหัวอยู่ข้างใน?", a: "ผ", o: ["พ", "ผ", "ฟ", "ฝ"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 2: สนุกกับสระ",
+            title: "สัปดาห์ที่ 5: รูปสระในภาษาไทย 21 รูป",
+            desc: "เรียนรู้รูปสระทั้ง 21 รูป เรียงตามลำดับที่ถูกต้อง",
+            items: [
+                {t:"-ะ", s:"วิสรรชนีย์"}, {t:"-็", s:"ไม้ไต่คู้"}, {t:"-า", s:"ลากข้าง"}, {t:"-ิ", s:"พินทุอิ (หยาดน้ำค้าง)"},
+                {t:"-่", s:"ฝนทอง"}, {t:"-ํ", s:"นฤคหิต"}, {t:"-ุ", s:"ตีนเหยียด"}, {t:"-ู", s:"ตีนคู้"},
+                {t:"-ี", s:"ฟันหนู"}, {t:"-ื", s:"นฤคหิตประกอบฟันหนู"}, {t:"เ-", s:"ไม้หน้า"}, {t:"ใ-", s:"ไม้ม้วน"},
+                {t:"ไ-", s:"ไม้มลาย"}, {t:"โ-", s:"ไม้โอ"}, {t:"-อ", s:"ตัวออ"}, {t:"-ย", s:"ตัวยอ"},
+                {t:"-ว", s:"ตัววอ"}, {t:"-ฤ", s:"ตัวรึ"}, {t:"-ฤๅ", s:"ตัวรือ"}, {t:"-ฦ", s:"ตัวลึ"},
+                {t:"-ฦๅ", s:"ตัวลือ"}
+            ],
+            quiz: [
+                {q: "รูปสระ '-า' มีชื่อเรียกว่าอะไร?", a: "ลากข้าง", o: ["ลากข้าง", "วิสรรชนีย์", "ไม้หน้า", "ไม้โอ"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 2: สนุกกับสระ",
+            title: "สัปดาห์ที่ 6: สระเดี่ยว (18 เสียง)",
+            desc: "สระที่เกิดจากฐานเสียงเดียว แบ่งเป็นเสียงสั้นและเสียงยาว",
+            items: [
+                {t:"อะ", s:"สระอะ (เสียงสั้น)"}, {t:"อา", s:"สระอา (เสียงยาว)"}, 
+                {t:"อิ", s:"สระอิ (เสียงสั้น)"}, {t:"อี", s:"สระอี (เสียงยาว)"}, 
+                {t:"อึ", s:"สระอึ (เสียงสั้น)"}, {t:"อือ", s:"สระอือ (เสียงยาว)"}, 
+                {t:"อุ", s:"สระอุ (เสียงสั้น)"}, {t:"อู", s:"สระอู (เสียงยาว)"}, 
+                {t:"เอะ", s:"สระเอะ (เสียงสั้น)"}, {t:"เอ", s:"สระเอ (เสียงยาว)"}, 
+                {t:"แอะ", s:"สระแอะ (เสียงสั้น)"}, {t:"แอ", s:"สระแอ (เสียงยาว)"}, 
+                {t:"โอะ", s:"สระโอะ (เสียงสั้น)"}, {t:"โอ", s:"สระโอ (เสียงยาว)"}, 
+                {t:"เอาะ", s:"สระเอาะ (เสียงสั้น)"}, {t:"ออ", s:"สระออ (เสียงยาว)"}, 
+                {t:"เออะ", s:"สระเออะ (เสียงสั้น)"}, {t:"เออ", s:"สระเออ (เสียงยาว)"}
+            ],
+            quiz: [
+                {q: "สระใดเป็นสระเดี่ยวเสียงยาว?", a: "สระอา", o: ["สระอะ", "สระอิ", "สระอา", "สระอุ"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 2: สนุกกับสระ",
+            title: "สัปดาห์ที่ 7: สระประสม (6 เสียง)",
+            desc: "สระที่เกิดจากสระเดี่ยว 2 เสียงมาประสมกัน",
+            items: [
+                {t:"เอียะ", s:"สระเอียะ (สั้น)"}, {t:"เอีย", s:"สระเอีย (ยาว)"}, 
+                {t:"เอือะ", s:"สระเอือะ (สั้น)"}, {t:"เอือ", s:"สระเอือ (ยาว)"}, 
+                {t:"อัวะ", s:"สระอัวะ (สั้น)"}, {t:"อัว", s:"สระอัว (ยาว)"}
+            ],
+            quiz: [
+                {q: "สระ เอีย เกิดจากการประสมของสระใด?", a: "อี + อา", o: ["อิ + อะ", "อี + อา", "อึ + อา", "อู + อา"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 2: สนุกกับสระ",
+            title: "สัปดาห์ที่ 8: สระเกิน (8 เสียง)",
+            desc: "สระที่มีเสียงพยัญชนะประสมอยู่ด้วย",
+            items: [
+                {t:"อำ", s:"สระอำ"}, {t:"ใอ", s:"สระใอไม้ม้วน"}, {t:"ไอ", s:"สระไอไม้มลาย"}, {t:"เอา", s:"สระเอา"}, 
+                {t:"ฤ", s:"ตัวรึ"}, {t:"ฤๅ", s:"ตัวรือ"}, {t:"ฦ", s:"ตัวลึ"}, {t:"ฦๅ", s:"ตัวลือ"}
+            ],
+            quiz: [
+                {q: "ข้อใดคือสระใอไม้ม้วน?", a: "ใอ", o: ["ไอ", "ใอ", "อำ", "เอา"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 3: การประสมคำ",
+            title: "สัปดาห์ที่ 9: หลักการประสมคำ",
+            desc: "ฝึกรวมเสียงพยัญชนะและสระให้เป็นคำ",
+            items: [
+                {t:"กา", s:"กอ-อา-กา"}, {t:"ตี", s:"ตอ-อี-ตี"}, {t:"ปู", s:"ปอ-อู-ปู"}, {t:"ใจ", s:"จอ-ใอ-ใจ"}
+            ],
+            quiz: [
+                {q: "กอ - อา สะกดเป็นคำว่าอะไร?", a: "กา", o: ["กะ", "กา", "กิ", "กู"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 3: การประสมคำ",
+            title: "สัปดาห์ที่ 10: วรรณยุกต์เบื้องต้น",
+            desc: "รู้จักไม้เอก ไม้โท และการผันเสียง",
+            items: [
+                {t:"-่", s:"ไม้เอก"}, {t:"-้", s:"ไม้โท"}, {t:"ก้า", s:"กอ-อา-กา-ไม้โท-ก้า"}
+            ],
+            quiz: [
+                {q: "คำว่า 'ป้า' ใช้รูปวรรณยุกต์ใด?", a: "ไม้โท", o: ["ไม้เอก", "ไม้โท", "ไม้ตรี", "ไม้จัตวา"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 4: ตัวสะกดน่ารู้",
+            title: "สัปดาห์ที่ 11: แม่ ก กา",
+            desc: "คำที่ไม่มีพยัญชนะท้าย (ตัวสะกด) มีเพียงพยัญชนะต้นและสระ",
+            items: [
+                {t:"ปู", s:"ปอ - อู - ปู (แม่ ก กา)"}, 
+                {t:"ปลา", s:"ปอ - ลอ - อา - ปลา (แม่ ก กา)"}, 
+                {t:"แม่", s:"มอ - แอ - แม - ไม้เอก - แม่ (แม่ ก กา)"},
+                {t:"เสือ", s:"สอ - เอือ - เสือ (แม่ ก กา)"},
+                {t:"ใจ", s:"จอ - ใอ - ใจ (แม่ ก กา)"},
+                {t:"ใบไม้", s:"ใบ-ไม้ (แม่ ก กา ทั้งสองคำ)"}
+            ],
+            quiz: [
+                {q: "คำในข้อใดอยู่ใน 'แม่ ก กา'?", a: "หู", o: ["หู", "หาง", "ปาก", "มด"]},
+                {q: "คำว่า 'ปู' มีตัวสะกดหรือไม่?", a: "ไม่มี", o: ["มี", "ไม่มี", "มีตัวเดียว", "มีสองตัว"]},
+                {q: "ข้อใดคือคำแม่ ก กา?", a: "อาปา", o: ["อาปา", "กินข้าว", "รักแม่", "เป็ดนอน"]}
+            ]
+        },
+        {
+            unit: "หน่วยที่ 4: ตัวสะกดน่ารู้",
+            title: "สัปดาห์ที่ 12: แม่ กก กด กบ (คำตาย)",
+            desc: "ฝึกอ่านคำที่มีตัวสะกด ก, ด, บ ซึ่งเป็นเสียงสั้นกระชับ",
+            items: [
+                {t:"ปาก", s:"ปอ - อา - กอ - ปาก (แม่ กก)"},
+                {t:"นก", s:"นอ - โอะ - กอ - นก (แม่ กก)"},
+                {t:"มด", s:"มอ - โอะ - ดอ - มด (แม่ กด)"},
+                {t:"เป็ด", s:"ปอ - เอะ - ดอ - เป็ด (แม่ กด)"},
+                {t:"กบ", s:"กอ - โอะ - บอ - กบ (แม่ กบ)"},
+                {t:"ดาบ", s:"ดอ - อา - บอ - ดาบ (แม่ กบ)"}
+            ],
+            quiz: [
+                {q: "คำว่า 'รัก' อยู่ในแม่ใด?", a: "แม่ กก", o: ["แม่ กก", "แม่ กด", "แม่ กบ", "แม่ กน"]},
+                {q: "คำว่า 'เป็ด' สะกดด้วยพยัญชนะท้ายตัวใด?", a: "ด", o: ["ก", "ด", "บ", "น"]},
+                {q: "คำว่า 'อาบ' อยู่มาตราใด?", a: "แม่ กบ", o: ["แม่ กก", "แม่ กด", "แม่ กบ", "แม่ ก กา"]},
+                {q: "คำใดมีตัวสะกดเหมือนคำว่า 'ปีก'?", a: "ผัก", o: ["ผัก", "กัด", "พับ", "มา"]}
+            ]
+        },
+        { unit: "หน่วยที่ 4", title: "สัปดาห์ที่ 13: แม่กง กม กน", desc: "คำสะกดแม่ต่างๆ", items: [{t:"หาง", s:"หอ-อา-งอ-หาง"}], quiz: [{q:"คำใดแม่กง?", a:"หาง", o:["หาง","กิน","ชาม","มด"]}] },
+        { unit: "หน่วยที่ 5", title: "สัปดาห์ที่ 14: ประโยคสั้นๆ", desc: "ใคร ทำอะไร", items: [{t:"ประโยค", s:"ฉันกินข้าว"}], quiz: [{q:"ใครกินข้าว?", a:"ฉัน", o:["ฉัน","กิน","ข้าว","โรงเรียน"]}] },
+        { unit: "หน่วยที่ 5", title: "สัปดาห์ที่ 15: มารยาทการฟัง", desc: "ฟังและตอบคำถาม", items: [{t:"ตั้งใจ", s:"ฟังให้จบ"}], quiz: [{q:"ขณะฟังควรทำอย่างไร?", a:"เงียบ", o:["คุย","เงียบ","เล่น","หลับ"]}] },
+        { unit: "หน่วยที่ 6", title: "สัปดาห์ที่ 16: ทบทวนใหญ่", desc: "สรุปทุกบทเรียน", items: [{t:"เก่งมาก", s:"ทบทวนทั้งหมด"}], quiz: [{q:"พยัญชนะไทยมีกี่ตัว?", a:"44 ตัว", o:["42 ตัว", "44 ตัว", "46 ตัว", "21 ตัว"]}] }
+    ];
+
+    let currentWeek = 0;
+    let score = 0;
+    let viewedItems = new Set();
+    let currentQuizIndex = 0;
+
+    function init() {
+        const bar = document.getElementById('weekBar');
+        bar.innerHTML = '';
+        data.forEach((w, i) => {
+            const b = document.createElement('button');
+            b.className = 'week-btn' + (i === 0 ? ' active' : '');
+            b.innerText = 'สัปดาห์ ' + (i + 1);
+            b.onclick = () => switchWeek(i);
+            bar.appendChild(b);
+        });
+        loadWeek(0);
+    }
+
+    function switchWeek(idx) {
+        currentWeek = idx;
+        viewedItems.clear();
+        document.querySelectorAll('.week-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+        loadWeek(idx);
+    }
+
+    function loadWeek(idx) {
+        const w = data[idx];
+        document.getElementById('unitDisplay').innerText = w.unit;
+        document.getElementById('chapterTitle').innerText = w.title;
+        document.getElementById('chapterDesc').innerText = w.desc;
+        
+        const grid = document.getElementById('lessonItems');
+        grid.innerHTML = '';
+        w.items.forEach((item, i) => {
+            const box = document.createElement('div');
+            box.className = 'lesson-box';
+            box.innerHTML = `<span class="big-text">${item.t}</span><span class="sub-text">${item.s}</span>`;
+            box.onclick = () => {
+                speak(item.s);
+                box.classList.add('viewed');
+                viewedItems.add(i);
+                checkReady();
+            };
+            grid.appendChild(box);
+        });
+        checkReady();
+    }
+
+    function checkReady() {
+        const ready = viewedItems.size >= data[currentWeek].items.length;
+        document.getElementById('quizBtn').disabled = !ready;
+        document.getElementById('quizHint').style.display = ready ? 'none' : 'block';
+    }
+
+    function speak(txt) {
+        if (!window.speechSynthesis) return;
+        speechSynthesis.cancel(); 
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'th-TH';
+        u.rate = 1.0;
+        speechSynthesis.speak(u);
+    }
+
+    function startQuiz() {
+        currentQuizIndex = 0;
+        document.getElementById('quizModal').style.display = 'flex';
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const qData = data[currentWeek].quiz[currentQuizIndex];
+        const total = data[currentWeek].quiz.length;
+        
+        document.getElementById('qNum').innerText = `ข้อที่ ${currentQuizIndex + 1} / ${total}`;
+        document.getElementById('qText').innerText = qData.q;
+        document.getElementById('progBar').style.width = (currentQuizIndex / total * 100) + '%';
+        
+        const opts = document.getElementById('options');
+        opts.innerHTML = '';
+        qData.o.forEach(o => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = o;
+            btn.onclick = () => handleAnswer(o, qData.a);
+            opts.appendChild(btn);
+        });
+        speak(qData.q);
+    }
+
+    function handleAnswer(ans, correct) {
+        if (ans === correct) {
+            score += 10;
+            document.getElementById('userScore').innerText = score;
+            speak("ถูกต้องครับ เก่งมาก");
+        } else {
+            speak("ลองใหม่อีกนิดนะ");
+        }
+
+        currentQuizIndex++;
+        if (currentQuizIndex < data[currentWeek].quiz.length) {
+            setTimeout(showQuestion, 1000);
+        } else {
+            setTimeout(() => {
+                document.getElementById('progBar').style.width = '100%';
+                alert(`จบการเรียนสัปดาห์นี้! คะแนนสะสมรวม: ${score}`);
+                document.getElementById('quizModal').style.display = 'none';
+            }, 1000);
+        }
+    }
+
+    window.onload = init;
+</script>
+
+</body>
+</html>
